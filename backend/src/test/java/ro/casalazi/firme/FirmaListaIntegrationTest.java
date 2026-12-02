@@ -34,6 +34,7 @@ import java.util.HashSet;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @Testcontainers
@@ -112,10 +113,10 @@ class FirmaListaIntegrationTest {
 
         assertTrue(lista.isArray());
         assertEquals(2, lista.size());
-        assertEquals("Alpha SRL", lista.get(0).path("denumire").asText());
-        assertEquals("Zeta SRL", lista.get(1).path("denumire").asText());
-        assertEquals("f0000000-0000-0000-0000-000000000002", lista.get(0).path("id").asText());
-        assertEquals("f0000000-0000-0000-0000-000000000001", lista.get(1).path("id").asText());
+        assertEquals("Alpha SRL", lista.get(0).path("denumire").asString());
+        assertEquals("Zeta SRL", lista.get(1).path("denumire").asString());
+        assertEquals("f0000000-0000-0000-0000-000000000002", lista.get(0).path("id").asString());
+        assertEquals("f0000000-0000-0000-0000-000000000001", lista.get(1).path("id").asString());
     }
 
     @Test
@@ -125,7 +126,7 @@ class FirmaListaIntegrationTest {
         JsonNode lista = getLista();
 
         assertEquals(1, lista.size());
-        assertEquals("f0000000-0000-0000-0000-000000000101", lista.get(0).path("id").asText());
+        assertEquals("f0000000-0000-0000-0000-000000000101", lista.get(0).path("id").asString());
     }
 
     @Test
@@ -149,12 +150,12 @@ class FirmaListaIntegrationTest {
         Set<String> fields = new HashSet<>();
         firma.properties().forEach(property -> fields.add(property.getKey()));
         assertEquals(Set.of("id", "denumire", "cui", "nrRegCom", "adresa", "platitorTva", "creatLa"), fields);
-        assertEquals("30117720", firma.path("cui").asText());
-        assertEquals("J16/1/2020", firma.path("nrRegCom").asText());
-        assertEquals("Adresă de test", firma.path("adresa").asText());
+        assertEquals("30117720", firma.path("cui").asString());
+        assertEquals("J16/1/2020", firma.path("nrRegCom").asString());
+        assertEquals("Adresă de test", firma.path("adresa").asString());
         assertTrue(firma.path("platitorTva").isBoolean());
         assertTrue(firma.path("platitorTva").asBoolean());
-        assertDoesNotThrow(() -> Instant.parse(firma.path("creatLa").asText()));
+        assertDoesNotThrow(() -> Instant.parse(firma.path("creatLa").asString()));
     }
 
     private HttpResponse<String> getDetalii(String id) throws Exception {
@@ -202,14 +203,13 @@ class FirmaListaIntegrationTest {
                 .startsWith("application/problem+json"));
         JsonNode problem = mapper.readTree(response.body());
         assertEquals(status, problem.path("status").asInt());
-        assertEquals(title, problem.path("title").asText());
-        assertEquals(detail, problem.path("detail").asText());
-        assertEquals(instance, problem.path("instance").asText());
+        assertEquals(title, problem.path("title").asString());
+        assertEquals(detail, problem.path("detail").asString());
+        assertEquals(instance, problem.path("instance").asString());
         // Spring poate omite tipul implicit; absența lui înseamnă about:blank.
-        assertEquals("about:blank", problem.path("type").asText("about:blank"));
+        assertEquals("about:blank", problem.path("type").asString("about:blank"));
         assertFalse(problem.has("trace"));
     }
-
 
     @Test
     void creeazaEditeazaSiArhiveazaFirma() throws Exception {
@@ -218,37 +218,162 @@ class FirmaListaIntegrationTest {
                 {"cui":"RO 41982735","denumire":"Firma Noua","nrRegCom":"J16/1/2020",
                  "adresa":"Adresa initiala","platitorTva":false}
                 """;
+
         var creata = trimite("POST", "/api/firme", corp);
         assertEquals(201, creata.statusCode(), creata.body());
-        assertEquals("41982735", mapper.readTree(creata.body()).path("cui").asText());
+        assertTrue(creata.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
+        JsonNode firmaCreata = mapper.readTree(creata.body());
+        String idCreat = firmaCreata.path("id").asString();
         String cale = creata.headers().firstValue("Location").orElseThrow();
-        assertEquals(409, trimite("POST", "/api/firme", corp).statusCode());
+        assertEquals("/api/firme/" + idCreat, cale);
+        assertEquals("41982735", firmaCreata.path("cui").asString());
+        assertEquals("Firma Noua", firmaCreata.path("denumire").asString());
+        assertEquals("J16/1/2020", firmaCreata.path("nrRegCom").asString());
+        assertEquals("Adresa initiala", firmaCreata.path("adresa").asString());
+        assertFalse(firmaCreata.path("platitorTva").asBoolean());
+        assertDoesNotThrow(() -> Instant.parse(firmaCreata.path("creatLa").asString()));
+        assertTrue(contineFirmaInLista(idCreat));
+
+        var duplicatActiv = trimite("POST", "/api/firme", corp);
+        assertProblem(duplicatActiv, 409, "Conflict",
+                "Firma cu CUI-ul 41982735 există deja în cabinetul tău.", "/api/firme");
+
         var editata = trimite("PUT", cale, corp.replace("Adresa initiala", "Adresa noua"));
         assertEquals(200, editata.statusCode(), editata.body());
-        assertEquals("Adresa noua", mapper.readTree(editata.body()).path("adresa").asText());
+        JsonNode firmaEditata = mapper.readTree(editata.body());
+        assertEquals(idCreat, firmaEditata.path("id").asString());
+        assertEquals("41982735", firmaEditata.path("cui").asString());
+        assertEquals("Adresa noua", firmaEditata.path("adresa").asString());
+
         assertEquals(204, trimite("POST", cale + "/arhivare", "").statusCode());
-        assertEquals(404, trimite("GET", cale, "").statusCode());
-        assertEquals(409, trimite("POST", "/api/firme", corp).statusCode());
+        assertFalse(contineFirmaInLista(idCreat));
+        assertProblem(trimite("GET", cale, ""), 404, "Not Found", "Firma nu există.", cale);
+
+        var duplicatArhivat = trimite("POST", "/api/firme", corp);
+        assertProblem(duplicatArhivat, 409, "Conflict",
+                "Firma cu CUI-ul 41982735 e arhivată în cabinetul tău.", "/api/firme");
+
         var invalid = trimite("POST", "/api/firme", "{}");
-        assertEquals(400, invalid.statusCode());
-        assertTrue(mapper.readTree(invalid.body()).path("erori").has("platitorTva"));
+        assertProblem(invalid, 400, "Bad Request", "Datele firmei nu sunt complete.", "/api/firme");
+        JsonNode erori = mapper.readTree(invalid.body()).path("erori");
+        assertEquals("CUI-ul nu e valid: cifra de control nu se potrivește.", erori.path("cui").asString());
+        assertTrue(erori.has("denumire"));
+        assertTrue(erori.has("nrRegCom"));
+        assertTrue(erori.has("adresa"));
+        assertTrue(erori.has("platitorTva"));
+    }
+
+    @Test
+    void permiteCreareaUneiFirmeCuCuiExistentInAltCabinet() throws Exception {
+        insertFirma("f0000000-0000-0000-0000-000000000102", CABINET_B, "Firma Cabinet B", "41982735", true);
+        when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
+        String corp = """
+                {"cui":"RO41982735","denumire":"Firma Cabinet A","nrRegCom":"J16/2/2024",
+                 "adresa":"Str. Exemplu 2","platitorTva":true}
+                """;
+
+        var creata = trimite("POST", "/api/firme", corp);
+
+        assertEquals(201, creata.statusCode(), creata.body());
+        JsonNode body = mapper.readTree(creata.body());
+        assertEquals("/api/firme/" + body.path("id").asString(), creata.headers().firstValue("Location").orElseThrow());
+        assertEquals("41982735", body.path("cui").asString());
+        assertEquals("Firma Cabinet A", body.path("denumire").asString());
+        assertTrue(contineFirmaInLista(body.path("id").asString()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"POST", "PUT"})
+    void respingePostSiPutCandDoarCuiulAreCifraDeControlGresita(String metoda) throws Exception {
+        when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
+        String cale = metoda.equals("POST") ? "/api/firme"
+                : "/api/firme/f0000000-0000-0000-0000-000000000001";
+        String corp = """
+                {"cui":"12345678","denumire":"Firma Valida","nrRegCom":"J16/1/2020",
+                 "adresa":"Adresa valida","platitorTva":true}
+                """;
+
+        var raspuns = trimite(metoda, cale, corp);
+
+        assertProblem(raspuns, 400, "Bad Request",
+                "CUI-ul nu e valid: cifra de control nu se potrivește.", cale);
+        JsonNode erori = mapper.readTree(raspuns.body()).path("erori");
+        assertEquals(1, erori.size());
+        assertEquals("CUI-ul nu e valid: cifra de control nu se potrivește.", erori.path("cui").asString());
+    }
+
+    @Test
+    void respingePutCandSchimbaCuiulCatreUnulExistentInCabinet() throws Exception {
+        when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
+        String cale = "/api/firme/f0000000-0000-0000-0000-000000000001";
+
+        var catreActiv = trimite("PUT", cale, """
+                {"cui":"30117720","denumire":"Zeta SRL","nrRegCom":"J16/1/2020",
+                 "adresa":"Adresă de test","platitorTva":true}
+                """);
+        assertProblem(catreActiv, 409, "Conflict",
+                "Firma cu CUI-ul 30117720 există deja în cabinetul tău.", cale);
+
+        var catreArhivat = trimite("PUT", cale, """
+                {"cui":"27115304","denumire":"Zeta SRL","nrRegCom":"J16/1/2020",
+                 "adresa":"Adresă de test","platitorTva":true}
+                """);
+        assertProblem(catreArhivat, 409, "Conflict",
+                "Firma cu CUI-ul 27115304 e arhivată în cabinetul tău.", cale);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "f0000000-0000-0000-0000-000000000101",
+            "f0000000-0000-0000-0000-000000000003",
+            "f0000000-0000-0000-0000-000000000999"
+    })
+    void putSiArhivarePeFirmaArhivataDinAltCabinetSauInexistentaReturneaza404(String id) throws Exception {
+        when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
+        String corp = """
+                {"cui":"41982735","denumire":"Firma Validata","nrRegCom":"J16/1/2020",
+                 "adresa":"Adresa valida","platitorTva":true}
+                """;
+
+        assertProblem(trimite("PUT", "/api/firme/" + id, corp),
+                404, "Not Found", "Firma nu există.", "/api/firme/" + id);
+        assertProblem(trimite("POST", "/api/firme/" + id + "/arhivare", ""),
+                404, "Not Found", "Firma nu există.", "/api/firme/" + id + "/arhivare");
     }
 
     @Test
     void cautaInAnafDupaValidareaCuiuluiSiACabinetului() throws Exception {
         when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
-        assertEquals(400, trimite("GET", "/api/anaf/12345678", "").statusCode());
-        assertEquals(409, trimite("GET", "/api/anaf/18452300", "").statusCode());
-        org.mockito.Mockito.verifyNoInteractions(registru);
+        assertProblem(trimite("GET", "/api/anaf/12345678", ""), 400, "Bad Request",
+                "CUI-ul nu e valid: cifra de control nu se potrivește.", "/api/anaf/12345678");
+        assertProblem(trimite("GET", "/api/anaf/18452300", ""), 409, "Conflict",
+                "Firma cu CUI-ul 18452300 există deja în cabinetul tău.", "/api/anaf/18452300");
+        assertProblem(trimite("GET", "/api/anaf/27115304", ""), 409, "Conflict",
+                "Firma cu CUI-ul 27115304 e arhivată în cabinetul tău.", "/api/anaf/27115304");
+        verifyNoInteractions(registru);
+
         when(registru.cauta("41982735"))
                 .thenReturn(Optional.of(new AnafFirmaDto("41982735", "Firma ANAF",
                         "J16/1/2020", "Adresa", true, false)))
                 .thenReturn(Optional.empty())
                 .thenThrow(new AnafIndisponibilException(null));
         String cale = "/api/anaf/RO41982735";
-        assertEquals(200, trimite("GET", cale, "").statusCode());
-        assertEquals(404, trimite("GET", cale, "").statusCode());
-        assertEquals(503, trimite("GET", cale, "").statusCode());
+
+        var gasita = trimite("GET", cale, "");
+        assertEquals(200, gasita.statusCode(), gasita.body());
+        assertTrue(gasita.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
+        JsonNode anafBody = mapper.readTree(gasita.body());
+        assertEquals("41982735", anafBody.path("cui").asString());
+        assertEquals("Firma ANAF", anafBody.path("denumire").asString());
+        assertEquals("J16/1/2020", anafBody.path("nrRegCom").asString());
+        assertEquals("Adresa", anafBody.path("adresa").asString());
+        assertTrue(anafBody.path("platitorTva").asBoolean());
+        assertFalse(anafBody.path("inactiv").asBoolean());
+
+        assertProblem(trimite("GET", cale, ""), 404, "Not Found",
+                "ANAF nu are o firmă cu CUI-ul 41982735.", cale);
+        assertProblem(trimite("GET", cale, ""), 503, "Service Unavailable",
+                "Registrul ANAF nu răspunde. Încearcă din nou sau completează datele de mână.", cale);
     }
 
     @ParameterizedTest
@@ -270,13 +395,39 @@ class FirmaListaIntegrationTest {
 
         var raspuns = trimite("GET", "/api/anaf/41982735", "");
 
-        assertEquals(503, raspuns.statusCode());
+        assertProblem(raspuns, 503, "Service Unavailable",
+                "Registrul ANAF nu răspunde. Încearcă din nou sau completează datele de mână.", "/api/anaf/41982735");
         assertEquals("1", raspuns.headers().firstValue("Retry-After").orElseThrow());
     }
 
+    @Test
+    void erorileSpringMvcReturneazaProblemDetailInRomana() throws Exception {
+        String rutaFirma = "/api/firme/f0000000-0000-0000-0000-000000000001";
+        assertProblem(trimite("DELETE", rutaFirma, ""), 405, "Method Not Allowed",
+                "Metoda HTTP nu este permisă pentru această rută.", rutaFirma);
+        assertProblem(trimiteCuTip("POST", "/api/firme", "text/plain", "salut"), 415, "Unsupported Media Type",
+                "Tipul de conținut al cererii nu este acceptat.", "/api/firme");
+        assertProblem(trimite("GET", "/api/inexistent", ""), 404, "Not Found",
+                "Resursa cerută nu există.", "/api/inexistent");
+    }
+
+    private boolean contineFirmaInLista(String id) throws Exception {
+        for (JsonNode firma : getLista()) {
+            if (id.equals(firma.path("id").asString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private HttpResponse<String> trimite(String metoda, String cale, String corp) throws Exception {
+        return trimiteCuTip(metoda, cale, "application/json", corp);
+    }
+
+    private HttpResponse<String> trimiteCuTip(String metoda, String cale, String contentType, String corp)
+            throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + cale))
-                .header("Content-Type", "application/json").timeout(Duration.ofSeconds(10))
+                .header("Content-Type", contentType).timeout(Duration.ofSeconds(10))
                 .method(metoda, HttpRequest.BodyPublishers.ofString(corp)).build();
         try (var client = HttpClient.newHttpClient()) {
             return client.send(request, HttpResponse.BodyHandlers.ofString());

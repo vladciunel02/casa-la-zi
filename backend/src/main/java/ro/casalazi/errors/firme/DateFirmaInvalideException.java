@@ -7,7 +7,11 @@ public class DateFirmaInvalideException extends RuntimeException {
     private final Map<String, String> erori;
 
     public DateFirmaInvalideException(Map<String, String> erori) {
-        super("Datele firmei nu sunt complete.");
+        this("Datele firmei nu sunt complete.", erori);
+    }
+
+    public DateFirmaInvalideException(String detail, Map<String, String> erori) {
+        super(detail);
         this.erori = Map.copyOf(erori);
     }
 

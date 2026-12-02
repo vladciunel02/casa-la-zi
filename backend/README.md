@@ -25,7 +25,7 @@ The server starts at `http://127.0.0.1:8081` and listens only on the local loopb
 Java sources are located in `src/main/java/ro/casalazi/`:
 
 - `CasaLaZiApplication.java` starts the application.
-- `firme/` contains the company entity, plus its repository, response DTO, listing service and REST controller.
+- `firme/` contains the company entity, plus its repository, request/response DTOs, service and REST controller.
 - `cabinete/` contains the accounting office entity.
 - `utilizatori/` contains the user entity, role enum, user repository and temporary current-user component.
 - `util/` contains shared CUI and email normalization helpers.
@@ -68,12 +68,12 @@ From the `backend` directory, run:
 
 The unit tests run without Spring, Docker or external services. Current-user tests use a mocked repository to check the active accountant, role and cabinet. They cover CUI normalization and checksum validation, plus email normalization. Call `CuiUtil.normalizeaza` before `CuiUtil.esteValid`: the validator accepts only 2–10 ASCII digits with a non-zero first digit and a valid checksum. A valid checksum does not confirm that a company exists in ANAF. Email normalization does not validate the email format.
 
-Company listing integration tests require Docker. Testcontainers starts a separate PostgreSQL 17 database and Flyway applies V1 there. The tests do not use or reset the development database. They verify cabinet isolation, archived-company exclusion, sorting, empty lists and response fields. The current accountant is mocked for these integration tests.
+Company and ANAF integration tests require Docker. Testcontainers starts a separate PostgreSQL 17 database and Flyway applies V1 there. The tests do not use or reset the development database. They verify cabinet isolation, CRUD operations, archiving, CUI uniqueness, ANAF lookup error handling, sorting, empty lists and response fields. The current accountant and ANAF registry are mocked for these integration tests.
 
 ```bash
 curl http://127.0.0.1:8081/api/firme
 ```
 
-`GET /api/firme/{id}` returns an active company from the current cabinet. Missing, archived and other-cabinet companies all return the same 404 ProblemDetail. Invalid UUIDs return 400. Error details are in Romanian. Integration tests cover both endpoints and their error responses.
+`GET /api/firme/{id}` returns an active company from the current cabinet. Missing, archived and other-cabinet companies all return the same 404 ProblemDetail. Invalid UUIDs return 400. Error details are in Romanian. Integration tests cover all six endpoints and their error responses.
 
 See `http/firme.http` for examples of all six endpoints. API exceptions are grouped by feature under `errors/`.

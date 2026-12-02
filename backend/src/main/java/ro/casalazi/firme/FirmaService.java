@@ -65,9 +65,9 @@ public class FirmaService {
 
     @Transactional
     public FirmaDto editeaza(UUID id, FirmaRequest cerere) {
+        String cui = cerere.valideazaSiNormalizeazaCui();
         UUID cabinetId = utilizatorCurent.cabinetId();
         Firma firma = cautaPentruModificare(id, cabinetId);
-        String cui = cerere.valideazaSiNormalizeazaCui();
         verificaUnicitate(cabinetId, cui, id);
         firma.setCui(cui);
         firma.setDenumire(cerere.denumire().strip());

@@ -26,7 +26,10 @@ public record FirmaRequest(String cui, String denumire, String nrRegCom,
             erori.put("platitorTva", "Statutul TVA este obligatoriu.");
         }
         if (!erori.isEmpty()) {
-            throw new DateFirmaInvalideException(erori);
+            String detail = erori.size() == 1 && erori.containsKey("cui") && cui != null && !cui.isBlank()
+                    ? CuiInvalidException.MESAJ
+                    : "Datele firmei nu sunt complete.";
+            throw new DateFirmaInvalideException(detail, erori);
         }
         return normalizat;
     }
@@ -35,7 +38,10 @@ public record FirmaRequest(String cui, String denumire, String nrRegCom,
                                      String valoare, String eticheta, int maxim) {
         if (valoare == null || valoare.isBlank()) {
             erori.put(camp, eticheta + (camp.equals("nrRegCom") ? " e obligatoriu." : " e obligatorie."));
-        } else if (valoare.codePointCount(0, valoare.length()) > maxim) {
+            return;
+        }
+        String curatat = valoare.strip();
+        if (curatat.codePointCount(0, curatat.length()) > maxim) {
             erori.put(camp, eticheta + " poate avea cel mult " + maxim + " de caractere.");
         }
     }
