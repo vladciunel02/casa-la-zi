@@ -86,9 +86,9 @@ public class FirmaService {
     @Transactional(readOnly = true)
     public String verificaCuiPentruAnaf(String cui) {
         String normalizat = CuiUtil.normalizeaza(cui);
-        if (!CuiUtil.esteValid(normalizat)) {
-            throw new CuiInvalidException();
-        }
+        CuiUtil.problema(normalizat).ifPresent(problem -> {
+            throw new CuiInvalidException(problem);
+        });
         verificaUnicitate(utilizatorCurent.cabinetId(), normalizat, null);
         return normalizat;
     }

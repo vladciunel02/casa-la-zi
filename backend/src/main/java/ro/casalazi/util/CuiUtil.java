@@ -1,6 +1,7 @@
 package ro.casalazi.util;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class CuiUtil {
 
@@ -19,12 +20,26 @@ public final class CuiUtil {
         return rezultat;
     }
 
+    /** identifica motivul respingerii unui cui deja normalizat. */
+    public static Optional<ProblemaCui> problema(String cui) {
+        if (cui == null || cui.isEmpty()) {
+            return Optional.of(ProblemaCui.LIPSA);
+        }
+        if (!cui.matches("[1-9][0-9]{1,9}")) {
+            return Optional.of(ProblemaCui.FORMAT);
+        }
+        if (!areCifraDeControlValida(cui)) {
+            return Optional.of(ProblemaCui.CIFRA_CONTROL);
+        }
+        return Optional.empty();
+    }
+
     /** verifica un cui deja normalizat; nu confirma existenta firmei in anaf. */
     public static boolean esteValid(String cui) {
-        if (cui == null || !cui.matches("[1-9][0-9]{1,9}")) {
-            return false;
-        }
+        return problema(cui).isEmpty();
+    }
 
+    private static boolean areCifraDeControlValida(String cui) {
         int lungimeFaraControl = cui.length() - 1;
         int offsetCheie = CHEIE_CONTROL.length() - lungimeFaraControl;
         int suma = 0;

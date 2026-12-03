@@ -2,8 +2,13 @@ package ro.casalazi.util;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -75,5 +80,26 @@ class CuiUtilTest {
     void rejectsLeadingZeroEvenWhenChecksumMatches(String input) {
         assertEquals("01590082", CuiUtil.normalizeaza(input));
         assertFalse(CuiUtil.esteValid(CuiUtil.normalizeaza(input)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("cazuriProblema")
+    void clasificaProblemaDupaNormalizare(String input, Optional<ProblemaCui> asteptat) {
+        String normalizat = input == null ? null : CuiUtil.normalizeaza(input);
+        assertEquals(asteptat, CuiUtil.problema(normalizat));
+    }
+
+    private static Stream<Arguments> cazuriProblema() {
+        return Stream.of(
+                Arguments.of(null, Optional.of(ProblemaCui.LIPSA)),
+                Arguments.of("", Optional.of(ProblemaCui.LIPSA)),
+                Arguments.of(" RO ", Optional.of(ProblemaCui.LIPSA)),
+                Arguments.of("12AB", Optional.of(ProblemaCui.FORMAT)),
+                Arguments.of("1", Optional.of(ProblemaCui.FORMAT)),
+                Arguments.of("12345678901", Optional.of(ProblemaCui.FORMAT)),
+                Arguments.of("018452300", Optional.of(ProblemaCui.FORMAT)),
+                Arguments.of("12345678", Optional.of(ProblemaCui.CIFRA_CONTROL)),
+                Arguments.of("18452300", Optional.empty())
+        );
     }
 }

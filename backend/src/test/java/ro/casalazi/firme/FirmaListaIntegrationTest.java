@@ -256,7 +256,7 @@ class FirmaListaIntegrationTest {
         var invalid = trimite("POST", "/api/firme", "{}");
         assertProblem(invalid, 400, "Bad Request", "Datele firmei nu sunt complete.", "/api/firme");
         JsonNode erori = mapper.readTree(invalid.body()).path("erori");
-        assertEquals("CUI-ul nu e valid: cifra de control nu se potrivește.", erori.path("cui").asString());
+        assertEquals("CUI-ul e obligatoriu.", erori.path("cui").asString());
         assertTrue(erori.has("denumire"));
         assertTrue(erori.has("nrRegCom"));
         assertTrue(erori.has("adresa"));
@@ -300,6 +300,50 @@ class FirmaListaIntegrationTest {
         JsonNode erori = mapper.readTree(raspuns.body()).path("erori");
         assertEquals(1, erori.size());
         assertEquals("CUI-ul nu e valid: cifra de control nu se potrivește.", erori.path("cui").asString());
+    }
+
+    @Test
+    void respingePostCandDoarCuiulLipseste() throws Exception {
+        when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
+        String corp = """
+                {"cui":"","denumire":"Firma Valida","nrRegCom":"J16/1/2020",
+                 "adresa":"Adresa valida","platitorTva":true}
+                """;
+
+        var raspuns = trimite("POST", "/api/firme", corp);
+
+        assertProblem(raspuns, 400, "Bad Request", "CUI-ul e obligatoriu.", "/api/firme");
+        JsonNode erori = mapper.readTree(raspuns.body()).path("erori");
+        assertEquals(1, erori.size());
+        assertEquals("CUI-ul e obligatoriu.", erori.path("cui").asString());
+    }
+
+    @Test
+    void respingePostCandDoarCuiulAreFormatInvalid() throws Exception {
+        when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
+        String corp = """
+                {"cui":"018452300","denumire":"Firma Valida","nrRegCom":"J16/1/2020",
+                 "adresa":"Adresa valida","platitorTva":true}
+                """;
+
+        var raspuns = trimite("POST", "/api/firme", corp);
+
+        String mesaj = "CUI-ul trebuie să aibă între 2 și 10 cifre și să nu înceapă cu 0.";
+        assertProblem(raspuns, 400, "Bad Request", mesaj, "/api/firme");
+        JsonNode erori = mapper.readTree(raspuns.body()).path("erori");
+        assertEquals(1, erori.size());
+        assertEquals(mesaj, erori.path("cui").asString());
+    }
+
+    @Test
+    void respingeCautareAnafCuCuiCuFormatInvalid() throws Exception {
+        when(utilizatorCurent.cabinetId()).thenReturn(CABINET_A);
+
+        var raspuns = trimite("GET", "/api/anaf/abc", "");
+
+        assertProblem(raspuns, 400, "Bad Request",
+                "CUI-ul trebuie să aibă între 2 și 10 cifre și să nu înceapă cu 0.", "/api/anaf/abc");
+        verifyNoInteractions(registru);
     }
 
     @Test

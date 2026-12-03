@@ -1,9 +1,9 @@
 package ro.casalazi.errors.firme;
 
-public class CuiInvalidException extends RuntimeException {
-    public static final String MESAJ = "CUI-ul nu e valid: cifra de control nu se potrivește.";
+import ro.casalazi.util.ProblemaCui;
 
-    public CuiInvalidException() {
-        super(MESAJ);
+public class CuiInvalidException extends RuntimeException {
+    public CuiInvalidException(ProblemaCui problema) {
+        super(problema.mesaj);
     }
 }

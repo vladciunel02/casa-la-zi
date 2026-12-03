@@ -1,7 +1,5 @@
 package ro.casalazi.firme;
 
-import ro.casalazi.errors.firme.CuiInvalidException;
-
 import ro.casalazi.errors.firme.DateFirmaInvalideException;
 
 import ro.casalazi.util.CuiUtil;
@@ -16,9 +14,7 @@ public record FirmaRequest(String cui, String denumire, String nrRegCom,
     String valideazaSiNormalizeazaCui() {
         Map<String, String> erori = new LinkedHashMap<>();
         String normalizat = cui == null ? null : CuiUtil.normalizeaza(cui);
-        if (!CuiUtil.esteValid(normalizat)) {
-            erori.put("cui", CuiInvalidException.MESAJ);
-        }
+        CuiUtil.problema(normalizat).ifPresent(p -> erori.put("cui", p.mesaj));
         verificaText(erori, "denumire", denumire, "Denumirea", 255);
         verificaText(erori, "nrRegCom", nrRegCom, "Numărul de la Registrul Comerțului", 20);
         verificaText(erori, "adresa", adresa, "Adresa", 255);
@@ -26,8 +22,8 @@ public record FirmaRequest(String cui, String denumire, String nrRegCom,
             erori.put("platitorTva", "Statutul TVA este obligatoriu.");
         }
         if (!erori.isEmpty()) {
-            String detail = erori.size() == 1 && erori.containsKey("cui") && cui != null && !cui.isBlank()
-                    ? CuiInvalidException.MESAJ
+            String detail = erori.size() == 1 && erori.containsKey("cui")
+                    ? erori.get("cui")
                     : "Datele firmei nu sunt complete.";
             throw new DateFirmaInvalideException(detail, erori);
         }
