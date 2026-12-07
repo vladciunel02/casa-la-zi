@@ -6,12 +6,13 @@ import { Firma } from '../../api/firme.model';
 import { FirmeService } from '../../api/firme.service';
 import { afiseazaCui } from '../../util/cui';
 import { CautareFirmaInput } from '../cautare-firma-input/cautare-firma-input';
+import { AdaugaFirmaDialog } from './adauga-firma-dialog/adauga-firma-dialog';
 
 type ModAfisare = 'grila' | 'lista';
 type StareLista = 'se-incarca' | 'gata' | 'eroare';
 
 @Component({
-  imports: [CautareFirmaInput, RouterLink],
+  imports: [AdaugaFirmaDialog, CautareFirmaInput, RouterLink],
   selector: 'app-firme',
   styles: ``,
   templateUrl: './firme.html',
@@ -28,6 +29,8 @@ export class Firme {
   protected readonly firme = signal<Firma[]>([]);
   protected readonly stare = signal<StareLista>('se-incarca');
   protected readonly mesajEroare = signal('');
+  /** The dialog exists only while open, so each opening starts with an empty form. */
+  protected readonly dialogAdaugareDeschis = signal(false);
 
   /** "1 firmă", "8 firme", "20 de firme": the count of every active company, not of the search. */
   protected readonly etichetaNumar = computed(() => {
@@ -71,6 +74,13 @@ export class Firme {
           this.stare.set('eroare');
         },
       });
+  }
+
+  /** Keeps the backend's order: by name. */
+  protected adaugaInLista(firma: Firma): void {
+    this.firme.update((firme) =>
+      [...firme, firma].sort((a, b) => a.denumire.localeCompare(b.denumire, 'ro')),
+    );
   }
 
   /** The whole table row opens the company; the link inside it stays the keyboard target. */

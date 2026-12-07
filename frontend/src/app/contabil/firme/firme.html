@@ -37,6 +37,14 @@
         Listă
       </button>
     </div>
+
+    <button
+      type="button"
+      (click)="dialogAdaugareDeschis.set(true)"
+      class="inline-flex h-10 items-center justify-center gap-2 rounded-sm bg-pen px-4 font-medium whitespace-nowrap text-paper transition-colors outline-none hover:bg-graphite focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-rule disabled:text-pencil"
+    >
+      Adaugă firmă
+    </button>
   </div>
 </div>
 
@@ -135,4 +143,11 @@
       </section>
     }
   }
+}
+
+@if (dialogAdaugareDeschis()) {
+  <app-adauga-firma-dialog
+    (adaugata)="adaugaInLista($event)"
+    (inchis)="dialogAdaugareDeschis.set(false)"
+  />
 }

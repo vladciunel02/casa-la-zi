@@ -1,0 +1,175 @@
+<dialog
+  #dialog
+  aria-labelledby="adauga-firma-titlu"
+  (close)="inchis.emit()"
+  (cancel)="laAnulare($event)"
+  class="m-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-sm border border-rule bg-paper p-0 text-graphite shadow-menu backdrop:bg-graphite/40"
+>
+  <form novalidate (submit)="salveaza($event)" class="p-6">
+    <h2 id="adauga-firma-titlu" class="text-base font-semibold text-graphite">Adaugă firmă</h2>
+    <p class="mt-1 text-pencil">Caută firma după CUI în ANAF sau completează datele manual.</p>
+
+    <div class="mt-5 flex flex-col gap-4">
+      <div>
+        <label for="adauga-firma-cui" class="block font-medium text-graphite">CUI</label>
+        <div class="mt-1 flex items-center gap-2.5">
+          <input
+            #campCui
+            id="adauga-firma-cui"
+            type="text"
+            autofocus
+            autocomplete="off"
+            placeholder="RO41982735"
+            [value]="cui()"
+            (input)="schimbaCui(campCui.value)"
+            (blur)="cuiAtins.set(true)"
+            (keydown.enter)="$event.preventDefault()"
+            [attr.aria-invalid]="cuiAreEroare() || null"
+            [attr.aria-describedby]="eroareCui() || notificare() ? 'adauga-firma-cui-mesaj' : null"
+            class="h-10 min-w-0 flex-1 rounded-sm border bg-paper px-3 text-graphite tabular-nums outline-none focus-visible:ring-1"
+            [class]="
+              cuiAreEroare()
+                ? 'border-error focus-visible:border-error focus-visible:ring-error'
+                : 'border-pencil focus-visible:border-pen focus-visible:ring-pen'
+            "
+          />
+          <button
+            type="button"
+            [disabled]="!cuiValid() || seCauta()"
+            (click)="cautaInAnaf()"
+            class="inline-flex h-10 min-w-[136px] shrink-0 items-center justify-center gap-2 rounded-sm border border-pencil bg-paper px-4 font-medium whitespace-nowrap text-graphite transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-rule disabled:bg-paper disabled:text-pencil"
+          >
+            {{ seCauta() ? 'Se caută…' : 'Caută în ANAF' }}
+          </button>
+        </div>
+
+        @if (eroareCui(); as mesaj) {
+          <p id="adauga-firma-cui-mesaj" role="alert" class="mt-1.5 text-meta text-error">
+            {{ mesaj }}
+          </p>
+        } @else if (notificare(); as nota) {
+          <p
+            id="adauga-firma-cui-mesaj"
+            [attr.role]="nota.ton === 'ok' ? 'status' : 'alert'"
+            class="mt-2 rounded-sm px-3 py-2 text-meta"
+            [class]="clasaTon[nota.ton]"
+          >
+            {{ nota.text }}
+          </p>
+        }
+        @if (seCauta()) {
+          <span role="status" class="sr-only">Se caută…</span>
+        }
+      </div>
+
+      <div>
+        <label for="adauga-firma-denumire" class="block font-medium text-graphite">Denumire</label>
+        <input
+          #campDenumire
+          id="adauga-firma-denumire"
+          type="text"
+          [value]="denumire()"
+          (input)="editeaza('denumire', campDenumire.value)"
+          [attr.aria-invalid]="eroriCampuri()['denumire'] ? true : null"
+          [attr.aria-describedby]="
+            eroriCampuri()['denumire'] ? 'adauga-firma-denumire-eroare' : null
+          "
+          class="mt-1 h-10 w-full rounded-sm border bg-paper px-3 text-graphite outline-none focus-visible:ring-1"
+          [class]="
+            eroriCampuri()['denumire']
+              ? 'border-error focus-visible:border-error focus-visible:ring-error'
+              : 'border-pencil focus-visible:border-pen focus-visible:ring-pen'
+          "
+        />
+        @if (eroriCampuri()['denumire']; as mesaj) {
+          <p id="adauga-firma-denumire-eroare" role="alert" class="mt-1.5 text-meta text-error">
+            {{ mesaj }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="adauga-firma-nr-reg-com" class="block font-medium text-graphite">
+          Nr. Reg. Com.
+        </label>
+        <input
+          #campNrRegCom
+          id="adauga-firma-nr-reg-com"
+          type="text"
+          [value]="nrRegCom()"
+          (input)="editeaza('nrRegCom', campNrRegCom.value)"
+          [attr.aria-invalid]="eroriCampuri()['nrRegCom'] ? true : null"
+          [attr.aria-describedby]="
+            eroriCampuri()['nrRegCom'] ? 'adauga-firma-nr-reg-com-eroare' : null
+          "
+          class="mt-1 h-10 w-full rounded-sm border bg-paper px-3 text-graphite tabular-nums outline-none focus-visible:ring-1"
+          [class]="
+            eroriCampuri()['nrRegCom']
+              ? 'border-error focus-visible:border-error focus-visible:ring-error'
+              : 'border-pencil focus-visible:border-pen focus-visible:ring-pen'
+          "
+        />
+        @if (eroriCampuri()['nrRegCom']; as mesaj) {
+          <p id="adauga-firma-nr-reg-com-eroare" role="alert" class="mt-1.5 text-meta text-error">
+            {{ mesaj }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="adauga-firma-adresa" class="block font-medium text-graphite">Adresa</label>
+        <input
+          #campAdresa
+          id="adauga-firma-adresa"
+          type="text"
+          [value]="adresa()"
+          (input)="editeaza('adresa', campAdresa.value)"
+          [attr.aria-invalid]="eroriCampuri()['adresa'] ? true : null"
+          [attr.aria-describedby]="eroriCampuri()['adresa'] ? 'adauga-firma-adresa-eroare' : null"
+          class="mt-1 h-10 w-full rounded-sm border bg-paper px-3 text-graphite outline-none focus-visible:ring-1"
+          [class]="
+            eroriCampuri()['adresa']
+              ? 'border-error focus-visible:border-error focus-visible:ring-error'
+              : 'border-pencil focus-visible:border-pen focus-visible:ring-pen'
+          "
+        />
+        @if (eroriCampuri()['adresa']; as mesaj) {
+          <p id="adauga-firma-adresa-eroare" role="alert" class="mt-1.5 text-meta text-error">
+            {{ mesaj }}
+          </p>
+        }
+      </div>
+
+      <app-platitor-tva-switch
+        idCamp="adauga-firma-tva"
+        [activ]="platitorTva()"
+        (activChange)="schimbaTva($event)"
+        textAjutor="Completat automat din ANAF. Poți să-l schimbi."
+      />
+    </div>
+
+    @if (mesajSalvare()) {
+      <p role="alert" class="mt-4 rounded-sm bg-error-tint px-3 py-2 text-meta text-error">
+        {{ mesajSalvare() }}
+      </p>
+    }
+
+    <div class="mt-6 flex items-center justify-end gap-3">
+      <button
+        type="button"
+        [disabled]="seSalveaza()"
+        (click)="inchide()"
+        class="inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-pencil bg-paper px-4 font-medium whitespace-nowrap text-graphite transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-rule disabled:bg-paper disabled:text-pencil"
+      >
+        Renunță
+      </button>
+      <button
+        type="submit"
+        [disabled]="!poateSalva()"
+        class="inline-flex h-10 items-center justify-center gap-2 rounded-sm bg-pen px-4 font-medium whitespace-nowrap text-paper transition-colors outline-none hover:bg-graphite focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-rule disabled:text-pencil"
+      >
+        Salvează
+      </button>
+    </div>
+  </form>
+</dialog>

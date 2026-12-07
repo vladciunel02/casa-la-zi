@@ -1,0 +1,24 @@
+<div>
+  <div class="flex items-center justify-between gap-3">
+    <label [for]="idCamp()" class="cursor-pointer" [class]="clasaEticheta()">Plătitor de TVA</label>
+    <button
+      [id]="idCamp()"
+      type="button"
+      role="switch"
+      [attr.aria-checked]="activ()"
+      [attr.aria-describedby]="textAjutor() ? idCamp() + '-ajutor' : null"
+      (click)="activ.set(!activ())"
+      class="relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-sm border p-[3px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2"
+      [class]="activ() ? 'border-pen bg-pen' : 'border-pencil bg-desk hover:border-graphite'"
+    >
+      <span
+        aria-hidden="true"
+        class="block size-4 rounded-[2px] transition-colors"
+        [class]="activ() ? 'translate-x-4 bg-paper' : 'translate-x-0 bg-pencil'"
+      ></span>
+    </button>
+  </div>
+  @if (textAjutor()) {
+    <p [id]="idCamp() + '-ajutor'" class="mt-1 text-meta text-pencil">{{ textAjutor() }}</p>
+  }
+</div>
