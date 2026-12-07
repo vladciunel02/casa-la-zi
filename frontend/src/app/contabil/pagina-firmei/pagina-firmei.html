@@ -1,1 +1,56 @@
-<h1 class="text-xl font-semibold text-graphite">Pagina firmei</h1>
+<a
+  routerLink="/contabil/firme"
+  class="-ml-1 inline-flex h-8 items-center gap-1 rounded-sm pr-2 pl-1 font-medium text-pen transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen"
+>
+  <ng-icon name="phosphorCaretLeft" size="20" aria-hidden="true" />
+  Firme
+</a>
+
+@switch (stare()) {
+  @case ('se-incarca') {
+    <p role="status" class="mt-4 text-pencil">Se încarcă firma…</p>
+  }
+  @case ('negasita') {
+    <div class="mt-4">
+      <h1 class="text-xl font-semibold text-graphite">Firma nu există</h1>
+      <p class="mt-1 text-pencil">
+        Firma a fost arhivată sau adresa nu este corectă. Firmele active sunt în lista de firme.
+      </p>
+      <a
+        routerLink="/contabil/firme"
+        class="mt-4 inline-block font-medium text-pen underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-pen"
+      >
+        Înapoi la firme
+      </a>
+    </div>
+  }
+  @case ('eroare') {
+    <section role="alert" class="mt-4 rounded-sm border border-rule bg-paper px-6 py-12">
+      <p class="font-medium text-graphite">Firma nu s-a încărcat.</p>
+      <p class="mt-1 text-pencil">{{ mesajEroare() }}</p>
+      <button
+        type="button"
+        (click)="incarca()"
+        class="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-pencil bg-paper px-4 font-medium whitespace-nowrap text-graphite transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2"
+      >
+        Încearcă din nou
+      </button>
+    </section>
+  }
+  @case ('gata') {
+    @if (firma(); as firmaIncarcata) {
+      <div class="mt-4 mb-8">
+        <h1 class="text-xl font-semibold text-graphite">{{ firmaIncarcata.denumire }}</h1>
+        <p class="mt-1 text-pencil tabular-nums">
+          {{ afiseazaCui(firmaIncarcata.cui, firmaIncarcata.platitorTva) }}
+        </p>
+      </div>
+
+      <app-date-firma
+        [firma]="firmaIncarcata"
+        (actualizata)="firma.set($event)"
+        (arhivata)="laArhivare()"
+      />
+    }
+  }
+}

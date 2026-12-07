@@ -1,0 +1,208 @@
+<aside
+  aria-label="Detalii firmă"
+  class="w-[280px] shrink-0 divide-y divide-rule rounded-sm border border-rule bg-paper"
+>
+  <section class="p-5">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-base font-semibold text-graphite">Date firmă</h2>
+      @if (!editare()) {
+        <button
+          type="button"
+          (click)="incepeEditarea()"
+          class="rounded-sm px-2 py-1 font-medium text-pen transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen"
+        >
+          Editează
+        </button>
+      }
+    </div>
+
+    @if (!editare()) {
+      <dl class="mt-3 space-y-2.5">
+        <div>
+          <dt class="text-meta text-pencil">CUI</dt>
+          <dd class="text-graphite tabular-nums">{{ cuiAfisat() }}</dd>
+        </div>
+        <div>
+          <dt class="text-meta text-pencil">Nr. Reg. Com.</dt>
+          <dd class="text-graphite tabular-nums">{{ firma().nrRegCom || '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-meta text-pencil">Adresa</dt>
+          <dd class="text-graphite">{{ firma().adresa || '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-meta text-pencil">TVA</dt>
+          <dd class="text-graphite">{{ firma().platitorTva ? 'Plătitor' : 'Neplătitor' }}</dd>
+        </div>
+      </dl>
+    } @else {
+      <form novalidate (submit)="salveaza($event)" class="mt-3 space-y-3">
+        <div>
+          <label for="editeaza-firma-cui" class="block text-meta font-medium text-pencil"
+            >CUI</label
+          >
+          <input
+            #campCui
+            id="editeaza-firma-cui"
+            type="text"
+            autocomplete="off"
+            [value]="cui()"
+            (input)="editeaza('cui', campCui.value)"
+            [attr.aria-invalid]="eroriCampuri()['cui'] ? true : null"
+            [attr.aria-describedby]="eroriCampuri()['cui'] ? 'editeaza-firma-cui-eroare' : null"
+            class="mt-1 h-9 w-full rounded-sm border bg-paper px-2.5 text-graphite tabular-nums outline-none focus-visible:ring-1"
+            [class]="
+              eroriCampuri()['cui']
+                ? 'border-error focus-visible:border-error focus-visible:ring-error'
+                : 'border-pencil focus-visible:border-pen focus-visible:ring-pen'
+            "
+          />
+          @if (eroriCampuri()['cui']; as mesaj) {
+            <p id="editeaza-firma-cui-eroare" role="alert" class="mt-1.5 text-meta text-error">
+              {{ mesaj }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="editeaza-firma-nr-reg-com" class="block text-meta font-medium text-pencil">
+            Nr. Reg. Com.
+          </label>
+          <input
+            #campNrRegCom
+            id="editeaza-firma-nr-reg-com"
+            type="text"
+            [value]="nrRegCom()"
+            (input)="editeaza('nrRegCom', campNrRegCom.value)"
+            [attr.aria-invalid]="eroriCampuri()['nrRegCom'] ? true : null"
+            [attr.aria-describedby]="
+              eroriCampuri()['nrRegCom'] ? 'editeaza-firma-nr-reg-com-eroare' : null
+            "
+            class="mt-1 h-9 w-full rounded-sm border bg-paper px-2.5 text-graphite tabular-nums outline-none focus-visible:ring-1"
+            [class]="
+              eroriCampuri()['nrRegCom']
+                ? 'border-error focus-visible:border-error focus-visible:ring-error'
+                : 'border-pencil focus-visible:border-pen focus-visible:ring-pen'
+            "
+          />
+          @if (eroriCampuri()['nrRegCom']; as mesaj) {
+            <p
+              id="editeaza-firma-nr-reg-com-eroare"
+              role="alert"
+              class="mt-1.5 text-meta text-error"
+            >
+              {{ mesaj }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="editeaza-firma-adresa" class="block text-meta font-medium text-pencil">
+            Adresa
+          </label>
+          <input
+            #campAdresa
+            id="editeaza-firma-adresa"
+            type="text"
+            [value]="adresa()"
+            (input)="editeaza('adresa', campAdresa.value)"
+            [attr.aria-invalid]="eroriCampuri()['adresa'] ? true : null"
+            [attr.aria-describedby]="
+              eroriCampuri()['adresa'] ? 'editeaza-firma-adresa-eroare' : null
+            "
+            class="mt-1 h-9 w-full rounded-sm border bg-paper px-2.5 text-graphite outline-none focus-visible:ring-1"
+            [class]="
+              eroriCampuri()['adresa']
+                ? 'border-error focus-visible:border-error focus-visible:ring-error'
+                : 'border-pencil focus-visible:border-pen focus-visible:ring-pen'
+            "
+          />
+          @if (eroriCampuri()['adresa']; as mesaj) {
+            <p id="editeaza-firma-adresa-eroare" role="alert" class="mt-1.5 text-meta text-error">
+              {{ mesaj }}
+            </p>
+          }
+        </div>
+
+        <div class="pt-1">
+          <app-platitor-tva-switch
+            idCamp="editeaza-firma-tva"
+            [(activ)]="platitorTva"
+            clasaEticheta="text-meta font-medium text-pencil"
+          />
+        </div>
+
+        @if (mesajSalvare()) {
+          <p role="alert" class="rounded-sm bg-error-tint px-3 py-2 text-meta text-error">
+            {{ mesajSalvare() }}
+          </p>
+        }
+
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            type="submit"
+            [disabled]="seSalveaza()"
+            class="inline-flex h-10 items-center justify-center gap-2 rounded-sm bg-pen px-4 font-medium whitespace-nowrap text-paper transition-colors outline-none hover:bg-graphite focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-rule disabled:text-pencil"
+          >
+            Salvează
+          </button>
+          <button
+            type="button"
+            [disabled]="seSalveaza()"
+            (click)="renunta()"
+            class="inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-pencil bg-paper px-4 font-medium whitespace-nowrap text-graphite transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-rule disabled:bg-paper disabled:text-pencil"
+          >
+            Renunță
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+
+  <section class="p-5">
+    <button
+      type="button"
+      (click)="deschideArhivarea(dialogArhivare)"
+      class="-mx-2 rounded-sm px-2 py-1.5 font-medium text-pencil transition-colors outline-none hover:bg-error-tint hover:text-error focus-visible:ring-2 focus-visible:ring-pen"
+    >
+      Arhivează firma
+    </button>
+  </section>
+</aside>
+
+<!-- Outside the aside, so divide-y does not draw a line under the last section. -->
+<dialog
+  #dialogArhivare
+  aria-labelledby="arhiveaza-firma-titlu"
+  (cancel)="laAnulareArhivare($event)"
+  class="m-auto w-full max-w-md rounded-sm border border-rule bg-paper p-6 text-graphite shadow-menu backdrop:bg-graphite/40"
+>
+  <h2 id="arhiveaza-firma-titlu" class="text-base font-semibold text-graphite">Arhivează firma</h2>
+  <p class="mt-2 text-graphite">
+    Firma nu mai apare în lista firmelor active, iar registrele ei rămân păstrate conform termenelor
+    legale.
+  </p>
+  @if (mesajArhivare()) {
+    <p role="alert" class="mt-4 rounded-sm bg-error-tint px-3 py-2 text-meta text-error">
+      {{ mesajArhivare() }}
+    </p>
+  }
+  <div class="mt-6 flex items-center justify-end gap-3">
+    <button
+      type="button"
+      [disabled]="seArhiveaza()"
+      (click)="dialogArhivare.close()"
+      class="inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-pencil bg-paper px-4 font-medium whitespace-nowrap text-graphite transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-rule disabled:bg-paper disabled:text-pencil"
+    >
+      Renunță
+    </button>
+    <button
+      type="button"
+      [disabled]="seArhiveaza()"
+      (click)="arhiveaza(dialogArhivare)"
+      class="inline-flex h-10 items-center justify-center gap-2 rounded-sm bg-pen px-4 font-medium whitespace-nowrap text-paper transition-colors outline-none hover:bg-graphite focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-rule disabled:text-pencil"
+    >
+      Arhivează firma
+    </button>
+  </div>
+</dialog>
