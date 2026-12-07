@@ -1,4 +1,138 @@
 <div class="mb-8 flex flex-wrap items-start justify-between gap-6">
-  <h1 class="text-xl font-semibold text-graphite">Firme</h1>
-  <app-cautare-firma-input [(termen)]="termen" />
+  <div>
+    <h1 class="text-xl font-semibold text-graphite">Firme</h1>
+    @if (stare() === 'gata') {
+      <p class="mt-1 text-pencil tabular-nums">{{ etichetaNumar() }}</p>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <app-cautare-firma-input [(termen)]="termen" />
+
+    <div
+      role="group"
+      aria-label="Mod de afișare"
+      class="inline-flex h-10 rounded-sm border border-pencil bg-paper p-0.5"
+    >
+      <button
+        type="button"
+        [attr.aria-pressed]="modAfisare() === 'grila'"
+        (click)="modAfisare.set('grila')"
+        class="rounded-[2px] px-3 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-pen"
+        [class]="
+          modAfisare() === 'grila' ? 'bg-pen-wash text-pen' : 'text-pencil hover:text-graphite'
+        "
+      >
+        Grilă
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="modAfisare() === 'lista'"
+        (click)="modAfisare.set('lista')"
+        class="rounded-[2px] px-3 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-pen"
+        [class]="
+          modAfisare() === 'lista' ? 'bg-pen-wash text-pen' : 'text-pencil hover:text-graphite'
+        "
+      >
+        Listă
+      </button>
+    </div>
+  </div>
 </div>
+
+@switch (stare()) {
+  @case ('se-incarca') {
+    <section class="rounded-sm border border-rule bg-paper px-6 py-12">
+      <p role="status" class="text-pencil">Se încarcă firmele…</p>
+    </section>
+  }
+  @case ('eroare') {
+    <section role="alert" class="rounded-sm border border-rule bg-paper px-6 py-12">
+      <p class="font-medium text-graphite">Lista firmelor nu s-a încărcat.</p>
+      <p class="mt-1 text-pencil">{{ mesajEroare() }}</p>
+      <button
+        type="button"
+        (click)="incarca()"
+        class="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-pencil bg-paper px-4 font-medium whitespace-nowrap text-graphite transition-colors outline-none hover:bg-pen-wash focus-visible:ring-2 focus-visible:ring-pen focus-visible:ring-offset-2"
+      >
+        Încearcă din nou
+      </button>
+    </section>
+  }
+  @default {
+    @if (firme().length === 0) {
+      <section class="rounded-sm border border-rule bg-paper px-6 py-12">
+        <p class="text-pencil">Nicio firmă în cabinet. Adaugă prima firmă după CUI.</p>
+      </section>
+    } @else if (firmeFiltrate().length === 0) {
+      <section class="rounded-sm border border-rule bg-paper px-6 py-12">
+        <p class="text-pencil">
+          Nicio firmă nu se potrivește cu căutarea. Verifică numele sau CUI-ul firmei.
+        </p>
+      </section>
+    } @else if (modAfisare() === 'grila') {
+      <div class="grid grid-cols-1 gap-4 min-[820px]:grid-cols-2 min-[1080px]:grid-cols-3">
+        @for (firma of firmeFiltrate(); track firma.id) {
+          <article
+            [attr.aria-labelledby]="'firma-' + firma.id"
+            class="flex flex-col overflow-hidden rounded-sm border border-rule bg-paper"
+          >
+            <div class="min-w-0 px-4 pt-4 pb-3">
+              <h2 [id]="'firma-' + firma.id" class="text-base font-semibold text-graphite">
+                <a
+                  [routerLink]="['/contabil/firme', firma.id]"
+                  [title]="firma.denumire"
+                  class="block max-w-full truncate rounded-sm text-left transition-colors outline-none hover:text-pen focus-visible:ring-2 focus-visible:ring-pen"
+                >
+                  {{ firma.denumire }}
+                </a>
+              </h2>
+              <p class="mt-0.5 text-meta text-pencil tabular-nums">
+                {{ afiseazaCui(firma.cui, firma.platitorTva) }}
+              </p>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <section class="overflow-hidden rounded-sm border border-rule bg-paper">
+        <table class="w-full border-collapse">
+          <caption class="sr-only">
+            Lista firmelor cliente
+          </caption>
+          <thead>
+            <tr class="border-b border-rule">
+              <th scope="col" class="h-11 px-4 pl-6 text-left text-meta font-medium text-pencil">
+                Firmă
+              </th>
+              <th scope="col" class="h-11 px-4 pr-6 text-left text-meta font-medium text-pencil">
+                CUI
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-rule">
+            @for (firma of firmeFiltrate(); track firma.id) {
+              <tr
+                (click)="deschide(firma)"
+                class="h-11 cursor-pointer transition-colors hover:bg-pen-wash has-focus-visible:bg-pen-wash"
+              >
+                <td class="px-4 pl-6 font-medium text-graphite">
+                  <a
+                    [routerLink]="['/contabil/firme', firma.id]"
+                    (click)="$event.stopPropagation()"
+                    class="rounded-sm text-left font-medium text-graphite outline-none focus-visible:ring-2 focus-visible:ring-pen"
+                  >
+                    {{ firma.denumire }}
+                  </a>
+                </td>
+                <td class="px-4 pr-6 text-graphite tabular-nums">
+                  {{ afiseazaCui(firma.cui, firma.platitorTva) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  }
+}
